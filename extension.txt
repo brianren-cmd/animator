@@ -1,0 +1,36 @@
+Extension: Circles, Arcs, and User-Controlled Color
+
+My extension makes the drawing language richer in two ways: curved shapes and
+colors that the draw function chooses itself, instead of the app picking a
+color for every path.
+
+1. Circles and arcs. Two new shapes can go anywhere a Line can, inside a Path:
+
+   Circle(center: Point, radius: Int)
+   Arc(center: Point, radius: Int, start_angle: Int, end_angle: Int)
+
+   Angles are in degrees, measured from the positive x-axis and increasing
+   clockwise on screen (since y points down). An arc is drawn from start_angle
+   to end_angle, so an arc with end_angle < start_angle is drawn
+   counterclockwise, and a span over 360 degrees keeps winding around. Both
+   shapes are turned into many short line segments (more segments for longer
+   curves), so they animate like any other path: the pen traces the curve from
+   its start to its end between the Path's start and end times. A negative
+   radius is an error.
+
+2. Color. A new record Color(r, g, b) holds a color with each channel from 0 to
+   255 (values outside that range are clamped). Wrapping any shape in
+   Colored(shape, color) draws it in that color, for example
+   Path(Colored(Circle(Point(0, 0), 100), red), 0, 20, 4). Paths that are not
+   wrapped keep the app's automatic palette, so all existing drawings look the
+   same as before. The language has no strings, so colors are values instead:
+   named constants red, orange, yellow, green, cyan, blue, purple, pink, white,
+   black, and gray, and a built-in function hue(degrees) that returns a fully
+   saturated color around the color wheel (0 is red, 120 is green, 240 is
+   blue, and it wraps around every 360). hue makes rainbow patterns easy, such
+   as coloring the i-th circle of a spirograph with hue(i * 15).
+
+Together with shape_slider, these make it easy to build spirographs, spinning
+radial patterns, and rainbow spirals that change as the slider moves. The
+built-ins reference panel beside the editor lists the new shapes, Color, the
+named colors, and hue, and a new example drawing shows them all off.
