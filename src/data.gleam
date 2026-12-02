@@ -60,9 +60,20 @@ pub fn load() -> Library {
     Ok(text) ->
       case json.parse(text, library_decoder()) {
         Ok(Library(drawings: [], ..)) | Error(_) -> default_library()
-        Ok(library) -> ensure_current(library)
+        Ok(library) -> library |> add_missing_examples |> ensure_current
       }
   }
+}
+
+// Append any example whose name the saved library doesn't have yet, so examples
+// added in a later version of the app still reach the menu. Saved drawings,
+// including edited examples, are kept exactly as they are.
+fn add_missing_examples(library: Library) -> Library {
+  let missing =
+    list.filter(examples.all, fn(example) {
+      list.key_find(library.drawings, example.0) == Error(Nil)
+    })
+  Library(..library, drawings: list.append(library.drawings, missing))
 }
 
 /// Write the whole library to localStorage.
