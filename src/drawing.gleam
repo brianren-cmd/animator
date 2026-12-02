@@ -89,7 +89,9 @@ fn to_color(v: Value) -> Result(String, EvalError) {
   case v {
     VData("Color", [VInt(r), VInt(g), VInt(b)]) -> {
       let channel = fn(x) { int.to_string(int.clamp(x, 0, 255)) }
-      Ok("rgb(" <> channel(r) <> ", " <> channel(g) <> ", " <> channel(b) <> ")")
+      Ok(
+        "rgb(" <> channel(r) <> ", " <> channel(g) <> ", " <> channel(b) <> ")",
+      )
     }
     _ -> Error(BadDrawing("Colored's color must be a Color(r, g, b)"))
   }

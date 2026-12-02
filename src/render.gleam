@@ -1,8 +1,9 @@
 //// Convert each shape into a list of points called a RenderPath.
 
+import geometry
 import gleam/float
 import gleam/int
-import shape.{type Path, type Point, Arc, Circle, Colored, Line, Path, Point}
+import shape.{type Path, type Point, Arc, Circle, Colored, Line, Path}
 
 /// One path as canvas.mjs setDrawing consumes it (field by field): the
 /// polyline, stroke colour/width, and the start and end times (in tenths of a second)
@@ -80,23 +81,14 @@ fn arc_points(
 ) -> List(Point) {
   let span = to -. from
   let segments =
-    float.max(1.0, float.ceiling(float.absolute_value(span) /. degrees_per_segment))
+    float.max(
+      1.0,
+      float.ceiling(float.absolute_value(span) /. degrees_per_segment),
+    )
     |> float.round
   // Built from the last point back to the first, so prepending keeps order.
   int.range(from: segments, to: -1, with: [], run: fn(points, i) {
     let degrees = from +. span *. int.to_float(i) /. int.to_float(segments)
-    let radians = degrees *. pi /. 180.0
-    [
-      Point(center.x +. radius *. cos(radians), center.y +. radius *. sin(radians)),
-      ..points
-    ]
+    [geometry.polar(center, radius, degrees), ..points]
   })
 }
-
-const pi = 3.141592653589793
-
-@external(javascript, "./geometry_ffi.mjs", "sin")
-fn sin(radians: Float) -> Float
-
-@external(javascript, "./geometry_ffi.mjs", "cos")
-fn cos(radians: Float) -> Float

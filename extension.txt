@@ -34,3 +34,31 @@ Together with shape_slider, these make it easy to build spirographs, spinning
 radial patterns, and rainbow spirals that change as the slider moves. The
 built-ins reference panel beside the editor lists the new shapes, Color, the
 named colors, and hue, and a new example drawing shows them all off.
+
+Extension 2: Polar Coordinates and Fireworks
+
+3. Polar points. The language has no trigonometry, which makes anything
+   radial (stars, flowers, bursts) hard to place. A new built-in
+
+   polar(center: Point, radius: Int, degrees: Int) -> Point
+
+   returns the point radius units from center in the direction degrees
+   (0 points right, 90 points down, matching Arc), rounded to whole numbers.
+   For example, the five points of a star are polar(c, r, i * 144) for i from
+   0 to 4, and a spirograph places circles at polar(c, r, i * step).
+
+4. Fireworks. A new built-in
+
+   firework(center: Point, radius: Int, rays: Int, time: Int) -> List(Path)
+
+   returns the paths of one complete firework, ready to combine with other
+   paths using list.append or list.flatten. First a thin gray rocket trail
+   climbs from the bottom of the canvas up to center during the second before
+   time. At time, it bursts into rays evenly spaced lines that shoot outward
+   from center to radius all at once, each colored with a different hue so the
+   burst is a rainbow. As each ray finishes, a small spark circle pops open at
+   its tip. rays must be between 1 and 360 and radius can't be negative;
+   otherwise firework reports an error. Because the timing is a parameter, a
+   draw function can schedule a whole show, with shape_slider choosing how many
+   fireworks launch. A new example, fireworks_show, does this under a crescent
+   moon and a few stars drawn with polar and Arc.

@@ -102,10 +102,21 @@ fn color_entries() -> List(RefEntry) {
       "a shape drawn in `color` instead of the automatic palette",
     ),
     RefEntry("Color(r: Int, g: Int, b: Int)", "a colour, each channel 0 to 255"),
-    RefEntry("hue(degrees: Int) -> Color", "a rainbow colour: 0 red, 120 green, 240 blue"),
+    RefEntry(
+      "hue(degrees: Int) -> Color",
+      "a rainbow colour: 0 red, 120 green, 240 blue",
+    ),
     RefEntry(
       "red orange yellow green cyan blue purple pink white black gray",
       "named Colors",
+    ),
+    RefEntry(
+      "polar(center: Point, radius: Int, degrees: Int) -> Point",
+      "the point `radius` from `center` toward `degrees` (0 right, 90 down)",
+    ),
+    RefEntry(
+      "firework(center: Point, radius: Int, rays: Int, time: Int) -> List(Path)",
+      "a rocket that rises to `center` and bursts into `rays` rainbow rays at `time`",
     ),
   ]
 }

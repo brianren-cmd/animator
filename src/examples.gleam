@@ -117,4 +117,54 @@ fn rings(i: Int, n: Int, twist: Int) -> List(Path) {
 }
 ",
   ),
+  #(
+    "fireworks_show",
+    "// Extension demo: firework and polar, under a crescent moon.
+// The shape slider sets how many fireworks launch.
+fn draw(shape_slider: Int) -> List(Path) {
+  let count = 2 + shape_slider / 12
+  list.flatten([moon(), stars(0, 6), show(0, count)])
+}
+
+// Each firework gets a spread-out spot, size, and launch time.
+fn show(i: Int, n: Int) -> List(Path) {
+  case i == n {
+    True -> []
+    False -> {
+      let x = i * 337 % 700 - 350
+      let y = i * 151 % 250 - 300
+      let size = 80 + i % 3 * 35
+      let rays = 12 + i % 2 * 8
+      list.append(firework(Point(x, y), size, rays, 10 + i * 9), show(i + 1, n))
+    }
+  }
+}
+
+fn moon() -> List(Path) {
+  [Path(Colored(Arc(Point(380, -380), 50, 100, 330), yellow), 0, 10, 10)]
+}
+
+// Small five-pointed stars, each traced through every second point.
+fn stars(i: Int, n: Int) -> List(Path) {
+  case i == n {
+    True -> []
+    False -> {
+      let c = Point(i * 173 % 900 - 450, i * 97 % 300 - 470)
+      list.append(star(c, 12, 0), stars(i + 1, n))
+    }
+  }
+}
+
+fn star(c: Point, r: Int, k: Int) -> List(Path) {
+  case k == 5 {
+    True -> []
+    False -> {
+      let a = polar(c, r, k * 144 - 90)
+      let b = polar(c, r, k * 144 + 54)
+      [Path(Colored(Line(a, b), white), k, k + 1, 2), ..star(c, r, k + 1)]
+    }
+  }
+}
+",
+  ),
 ]

@@ -13,6 +13,7 @@ import evaluator.{
   type Bindings, type GlobalFrame, type Value, Builtin, VBool, VData, VFunc,
   VInt, VList, apply,
 }
+import geometry
 import gleam/dict
 import gleam/float
 import gleam/int
@@ -20,6 +21,7 @@ import gleam/list
 import gleam/result
 import limits
 import mutable_dict
+import shape
 
 /// A new global frame that binds the built-ins, ready for
 /// parser.parse_program to add a program's functions.
@@ -55,6 +57,8 @@ fn builtins() -> Bindings {
     int_cmp("<=", fn(x, y) { x <= y }),
     int_cmp(">=", fn(x, y) { x >= y }),
     builtin("hue", 1, builtin_hue),
+    builtin("polar", 3, builtin_polar),
+    builtin("firework", 4, builtin_firework),
     ..list.flatten([constructors(), list_builtins(), named_colors()])
   ])
 }
@@ -86,21 +90,111 @@ fn named_colors() -> List(#(String, Value)) {
 // the colour wheel (0 red, 120 green, 240 blue), wrapping every 360 degrees.
 fn builtin_hue(args: List(Value)) -> Result(Value, EvalError) {
   case args {
-    [VInt(degrees)] -> {
-      let h = { degrees % 360 + 360 } % 360
-      // Within each 60-degree sector one channel ramps up or down.
-      let rise = h % 60 * 255 / 60
-      let fall = 255 - rise
-      Ok(case h / 60 {
-        0 -> color(255, rise, 0)
-        1 -> color(fall, 255, 0)
-        2 -> color(0, 255, rise)
-        3 -> color(0, fall, 255)
-        4 -> color(rise, 0, 255)
-        _ -> color(255, 0, fall)
-      })
-    }
+    [VInt(degrees)] -> Ok(hue(degrees))
     _ -> expects("hue", "an Int")
+  }
+}
+
+fn hue(degrees: Int) -> Value {
+  let h = { degrees % 360 + 360 } % 360
+  // Within each 60-degree sector one channel ramps up or down.
+  let rise = h % 60 * 255 / 60
+  let fall = 255 - rise
+  case h / 60 {
+    0 -> color(255, rise, 0)
+    1 -> color(fall, 255, 0)
+    2 -> color(0, 255, rise)
+    3 -> color(0, fall, 255)
+    4 -> color(rise, 0, 255)
+    _ -> color(255, 0, fall)
+  }
+}
+
+// ── Polar points and fireworks (extension) ──────────────────────────────────
+
+fn point(x: Int, y: Int) -> Value {
+  VData("Point", [VInt(x), VInt(y)])
+}
+
+// The whole-number point radius away from (x, y) in the direction degrees.
+fn polar_point(x: Int, y: Int, radius: Int, degrees: Int) -> Value {
+  let p =
+    geometry.polar(
+      shape.Point(int.to_float(x), int.to_float(y)),
+      int.to_float(radius),
+      int.to_float(degrees),
+    )
+  point(float.round(p.x), float.round(p.y))
+}
+
+// polar(center, radius, degrees): the point radius from center in the
+// direction degrees (0 right, 90 down).
+fn builtin_polar(args: List(Value)) -> Result(Value, EvalError) {
+  case args {
+    [VData("Point", [VInt(x), VInt(y)]), VInt(radius), VInt(degrees)] ->
+      Ok(polar_point(x, y, radius, degrees))
+    _ -> expects("polar", "a Point, a radius Int, and a degrees Int")
+  }
+}
+
+// A Path value: shape drawn in colour c from time start to end.
+fn colored_path(shape: Value, c: Value, start: Int, end: Int, thickness: Int) {
+  VData("Path", [
+    VData("Colored", [shape, c]),
+    VInt(start),
+    VInt(end),
+    VInt(thickness),
+  ])
+}
+
+// firework(center, radius, rays, time): a rocket trail that climbs from the
+// bottom edge to center in the second before time, then a rainbow burst of rays
+// lines out to radius, each ending in a small spark circle.
+fn builtin_firework(args: List(Value)) -> Result(Value, EvalError) {
+  case args {
+    [
+      VData("Point", [VInt(x), VInt(y)]) as center,
+      VInt(radius),
+      VInt(rays),
+      VInt(time),
+    ] ->
+      case radius >= 0, rays >= 1 && rays <= 360 {
+        False, _ -> Error(TypeError("firework's radius can't be negative"))
+        _, False -> Error(TypeError("firework needs between 1 and 360 rays"))
+        True, True -> {
+          let gray = color(142, 142, 147)
+          let trail =
+            colored_path(
+              VData("Line", [point(x, 500), center]),
+              gray,
+              time - 10,
+              time,
+              2,
+            )
+          let spark_radius = 3 + radius / 30
+          // Built from the last ray back to the first, so prepending keeps the
+          // rays in order, each followed by its spark.
+          let burst =
+            int.range(from: rays - 1, to: -1, with: [], run: fn(acc, i) {
+              let degrees = i * 360 / rays
+              let tip = polar_point(x, y, radius, degrees)
+              let c = hue(degrees)
+              [
+                colored_path(VData("Line", [center, tip]), c, time, time + 8, 3),
+                colored_path(
+                  VData("Circle", [tip, VInt(spark_radius)]),
+                  c,
+                  time + 8,
+                  time + 11,
+                  2,
+                ),
+                ..acc
+              ]
+            })
+          Ok(VList([trail, ..burst]))
+        }
+      }
+    _ -> expects("firework", "a Point and three Ints (radius, rays, time)")
   }
 }
 

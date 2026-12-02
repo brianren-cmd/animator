@@ -26,7 +26,6 @@ pub fn prompt_drawing_name() -> String
 
 // ── The library ───────────────────────────────────────────────────────────────
 
-
 /// Every saved drawing, as #(name, source) pairs in menu order, and the name of
 /// the one that is open in the editor.
 pub type Library {
@@ -37,7 +36,8 @@ pub type Library {
 const storage_key = "animator-library"
 
 /// The code a newly created drawing starts with.
-pub const new_drawing_source = "fn draw(shape_slider: Int) -> List(Path) {
+pub const new_drawing_source =
+  "fn draw(shape_slider: Int) -> List(Path) {
   []
 }
 "
